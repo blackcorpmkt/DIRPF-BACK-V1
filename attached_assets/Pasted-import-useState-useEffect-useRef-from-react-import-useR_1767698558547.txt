@@ -1,0 +1,81 @@
+import { useState, useEffect, useRef } from "react";
+import { useRoute, useLocation } from "wouter";
+import { QRCodeSVG } from "qrcode.react";
+import { Copy, Check, Download, Upload, Send } from "lucide-react";
+import { trackPageView, trackAddPaymentInfo, trackPurchase } from "@/lib/facebookPixel";
+import { useFacebookPixelInit } from "@/hooks/useFacebookPixel";
+import { trackClarityPageView } from "@/lib/microsoftClarity";
+const VALOR = 5520;
+const PRODUTO = "Curso 4K Fotografia";
+const formatDate = (date: Date): string => {
+  const day = date.getDate().toString().padStart(2, '0');
+  const month = (date.getMonth() + 1).toString().padStart(2, '0');
+  const year = date.getFullYear();
+  return `${day}/${month}/${year}`;
+};
+const getDataHoje = (): string => formatDate(new Date());
+const getNumeroDocumento = (): string => {
+  const random1 = Math.floor(Math.random() * 999).toString().padStart(3, '0');
+  const random2 = Math.floor(Math.random() * 99999999).toString().padStart(8, '0');
+  return `${random1}/${random2}-8`;
+};
+const getNossoNumero = (): string => {
+  const random1 = Math.floor(Math.random() * 999).toString().padStart(3, '0');
+  const random2 = Math.floor(Math.random() * 99999999).toString().padStart(8, '0');
+  return `${random1}/${random2}-4`;
+};
+const getGuiaNumero = (): string => {
+  const random1 = Math.floor(Math.random() * 9999999).toString().padStart(7, '0');
+  const random2 = Math.floor(Math.random() * 99).toString().padStart(2, '0');
+  return `${random1}-${random2}/${random2}`;
+};
+export default function Checkout() {
+  const [, params] = useRoute("/checkout/:edital");
+  const [, navigate] = useLocation();
+  const editalCodeUrl = params?.edital || "";
+  
+  useFacebookPixelInit();
+  const urlParams = new URLSearchParams(window.location.search);
+  const [userData] = useState({
+    nome: urlParams.get("nome") || "",
+    cpf: urlParams.get("cpf") || "",
+    email: urlParams.get("email") || "",
+    telefone1: urlParams.get("telefone1") || "",
+    cep: urlParams.get("cep") || "",
+    tipoLogradouro: urlParams.get("tipoLogradouro") || "",
+    endereco: urlParams.get("endereco") || "",
+    numero: urlParams.get("numero") || "",
+    complemento: urlParams.get("complemento") || "",
+    bairro: urlParams.get("bairro") || "",
+    uf: urlParams.get("uf") || "",
+  });
+  const [pixData, setPixData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState("waiting_payment");
+  const [transactionId, setTransactionId] = useState("");
+  const [comprovante, setComprovante] = useState<File | null>(null);
+  const [comprovanteEnviado, setComprovanteEnviado] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const [boletoData] = useState({
+    dataHoje: getDataHoje(),
+    numeroDocumento: getNumeroDocumento(),
+    nossoNumero: getNossoNumero(),
+    guiaNumero: getGuiaNumero(),
+  });
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    trackPageView();
+    trackClarityPageView("Checkout");
+    
+    // Salvar dados do usuário no localStorage para uso no upsell
+    if (userData.nome && userData.cpf) {
+      localStorage.setItem("userData", JSON.stringify(userData));
+    }
+    
+    const gerarPix = async () => {
+      try {
+        setLoading(true);
+        setError("");

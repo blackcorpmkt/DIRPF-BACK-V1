@@ -1,0 +1,78 @@
+<!-- Tela de Carregamento -->
+<div id="loading-screen" class="fixed inset-0 z-50 hidden flex items-center justify-center" style="backdrop-filter: blur(8px); background-color: rgba(255, 255, 255, 0.7);">
+    <div class="text-center">
+        <img src="https://www.gov.br/agricultura/pt-br/agroform/brasao-sem-fundo.png" 
+             alt="Brasão da República" 
+             class="w-48 h-48 mx-auto mb-6 animate-pulse-slow"
+             style="animation: pulse-slow 1.5s ease-in-out infinite;"
+             onerror="this.style.display='none';">
+        <p class="text-gray-800 text-xl font-medium bg-white bg-opacity-80 px-6 py-2 rounded-lg shadow-lg">Conectando com o sistema oficial...</p>
+        <p class="text-gray-600 text-sm mt-2 bg-white bg-opacity-60 px-4 py-1 rounded">Aguarde, por favor</p>
+    </div>
+</div>
+<style>
+@keyframes pulse-slow {
+    0%, 100% { opacity: 0.6; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.05); }
+}
+.animate-pulse-slow {
+    animation: pulse-slow 1.5s ease-in-out infinite;
+}
+</style>
+JavaScript que controla o carregamento:
+
+document.addEventListener('DOMContentLoaded', function() {
+    const cpfInput = document.getElementById('cpf');
+    const verificarBtn = document.getElementById('verificar-btn');
+    const loadingScreen = document.getElementById('loading-screen');
+    // Funções para controlar a tela de carregamento
+    function showLoadingScreen() {
+        loadingScreen.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+    function hideLoadingScreen() {
+        loadingScreen.classList.add('hidden');
+        document.body.style.overflow = 'auto';
+    }
+    // Máscara CPF
+    cpfInput.addEventListener('input', function(e) {
+        let value = e.target.value.replace(/\D/g, '');
+        value = value.replace(/(\d{3})(\d)/, '$1.$2');
+        value = value.replace(/(\d{3})(\d)/, '$1.$2');
+        value = value.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+        e.target.value = value;
+    });
+    // Verificar CPF
+    verificarBtn.addEventListener('click', function() {
+        const cpf = cpfInput.value.replace(/\D/g, '');
+        
+        if (cpf.length !== 11) {
+            alert('Por favor, insira um CPF válido');
+            return;
+        }
+        // Scroll suave para o topo da página primeiro
+        window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
+        // Mostrar tela de carregamento
+        showLoadingScreen();
+        
+        // Após 6 segundos, continuar com a verificação
+        setTimeout(() => {
+            hideLoadingScreen();
+            // Ocultar formulário CPF e mostrar processo de validação
+            document.getElementById('cpf-form-section').classList.add('hidden');
+            document.getElementById('verification-process').classList.remove('hidden');
+            
+            // Scroll suave para a seção de verificação
+            setTimeout(() => {
+                const verificationSection = document.getElementById('verification-process');
+                verificationSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 500);
+        }, 6000);
+        
+        // Simulação da verificação em etapas (agora começa após a tela de carregamento)
+        // ... resto do código de verificação
+    });
+});

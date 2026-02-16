@@ -1,0 +1,187 @@
+Criar Venda
+Cria uma nova transação de pagamento via PIX.
+
+POST
+/sales/create-sale
+Parâmetros do Body
+Campo	Tipo	Obrigatório	Descrição
+amount	integer	Sim	Valor em centavos. Ex: 1000 = R$ 10,00
+currency	string	Não	Moeda da transação. Default: BRL
+paymentMethod	string	Sim	pix
+items	array	Sim	Lista de itens da venda (mínimo 1 item)
+customer	object	Sim	Dados do cliente (ver abaixo)
+pix	object	Não	Configurações específicas para PIX
+shipping	object	Condicional	Endereço de entrega (obrigatório quando há produtos com tangible: true)
+metadata	string	Não	Informações adicionais sobre a venda
+postbackUrl	string	Não	URL para receber notificações de webhook sobre mudanças de status
+externalRef	string	Não	Seu identificador único para esta venda
+Objeto Items
+Campo	Tipo	Obrigatório	Descrição
+title	string	Sim	Nome/descrição do item
+unitPrice	integer	Sim	Preço unitário em centavos. Ex: 10000 = R$ 100,00
+quantity	integer	Sim	Quantidade do item
+tangible	boolean	Não	Se é um produto físico (true) ou digital (false). Default: false
+Objeto Customer
+Campo	Tipo	Obrigatório	Descrição
+name	string	Sim	Nome completo do cliente
+email	string	Sim	E-mail do cliente
+phone	string	Sim	Telefone (apenas números)
+document	object	Sim	Documento do cliente
+Objeto Document
+Campo	Tipo	Obrigatório	Descrição
+number	string	Sim	Número do documento (apenas números)
+type	string	Sim	cpf ou cnpj
+Objeto PIX
+Campo	Tipo	Obrigatório	Descrição
+expiresInDays	integer	Não	Dias para expiração do PIX. Default: 1
+Objeto Shipping (Produtos Físicos)
+⚠️ Obrigatório para produtos físicos:
+Quando algum item tiver
+tangible: true
+, o objeto
+shipping
+se torna obrigatório.
+Campo	Tipo	Obrigatório	Descrição
+name	string	Sim*	Nome do destinatário para entrega
+street	string	Sim*	Rua/Logradouro do endereço de entrega
+number	string	Sim*	Número do endereço
+complement	string	Não	Complemento (apto, bloco, etc.)
+neighborhood	string	Sim*	Bairro
+city	string	Sim*	Cidade
+state	string	Sim*	Estado (UF) - 2 caracteres. Ex: SP, RJ
+zipCode	string	Sim*	CEP (apenas números)
+* Obrigatório apenas quando há produtos com tangible: true
+
+Exemplos de Código
+💡 Dica:
+Os exemplos abaixo mostram uma venda de produto
+digital
+. Para produtos
+físicos
+(
+tangible: true
+), você deve adicionar o objeto
+shipping
+com todos os campos de endereço (name, street, number, neighborhood, city, state, zipCode).
+cURL
+Copiar
+curl -X POST "https://api.blackcatpagamentos.online/api/sales/create-sale" \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: sua_api_key_aqui" \
+  -d '{
+    "amount": 1000,
+    "currency": "BRL",
+    "paymentMethod": "pix",
+    "items": [
+      {
+        "title": "Curso de JavaScript Avançado",
+        "quantity": 1,
+        "tangible": false
+      }
+    ],
+    "customer": {
+      "name": "João da Silva",
+      "email": "joao@email.com",
+      "phone": "11999999999",
+      "document": {
+        "number": "12345678901",
+        "type": "cpf"
+      }
+    },
+    "pix": {
+      "expiresInDays": 2
+    },
+    "postbackUrl": "https://meusite.com/webhook/payment",
+    "metadata": "Primeira compra do cliente",
+    "externalRef": "ORDER-2024-001"
+  }'
+📦 Exemplo com Produto Físico
+Quando algum item tiver tangible: true, é obrigatório enviar os dados de endereço no campo shipping:
+
+Produto Físico com Endereço de Entrega
+Copiar
+curl -X POST "https://api.blackcatpagamentos.online/api/sales/create-sale" \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: sua_api_key_aqui" \
+  -d '{
+    "amount": 15000,
+    "currency": "BRL",
+    "paymentMethod": "pix",
+    "items": [
+      {
+        "title": "Camiseta Personalizada",
+        "unitPrice": 12000,
+        "quantity": 1,
+        "tangible": true
+      },
+      {
+        "title": "Frete Correios",
+        "unitPrice": 3000,
+        "quantity": 1,
+        "tangible": false
+      }
+    ],
+    "customer": {
+      "name": "Carlos Oliveira",
+      "email": "carlos@email.com",
+      "phone": "11988887777",
+      "document": {
+        "number": "12345678901",
+        "type": "cpf"
+      }
+    },
+    "shipping": {
+      "name": "Carlos Oliveira",
+      "street": "Rua das Flores",
+      "number": "123",
+      "complement": "Apto 45",
+      "neighborhood": "Centro",
+      "city": "São Paulo",
+      "state": "SP",
+      "zipCode": "01234567"
+    },
+    "pix": {
+      "expiresInDays": 2
+    },
+    "postbackUrl": "https://meusite.com/webhook/payment",
+    "externalRef": "ORDER-2024-002"
+  }'
+Response - 201 Created
+Sucesso
+Copiar
+{
+  "success": true,
+  "data": {
+    "transactionId": "TXN-1733654321-ABC123",
+    "status": "PENDING",
+    "paymentMethod": "pix",
+    "amount": 1000,
+    "netAmount": 970,
+    "fees": 30,
+    "invoiceUrl": "https://blackcat.squarify.co/checkout/TXN-1733654321-ABC123",
+    "createdAt": "2025-12-08T10:30:00.000Z",
+    "paymentData": {
+      "qrCode": "00020126580014br.gov.bcb.pix...",
+      "qrCodeBase64": "data:image/png;base64,...",
+      "copyPaste": "00020126580014br.gov.bcb.pix...",
+      "expiresAt": "2025-12-10T10:30:00.000Z"
+    }
+  }
+}
+Campos da Resposta
+Campo	Tipo	Descrição
+transactionId	string	ID único da transação
+status	string	Status da transação: PENDING, PAID, CANCELLED
+paymentMethod	string	Método de pagamento utilizado
+amount	integer	Valor bruto em centavos
+netAmount	integer	Valor líquido em centavos (após taxas)
+fees	integer	Taxas cobradas em centavos
+invoiceUrl	string	URL para visualização da fatura pelo cliente
+paymentData	object	Dados específicos do método de pagamento (QR Code para PIX)
+Response - 400 Bad Request
+Erro de Validação
+{
+  "success": false,
+  "message": "Dados inválidos",
+  "error": "O campo 'items' é obrigatório e deve conter ao menos 1 item"
+}

@@ -1,0 +1,443 @@
+📘 Vulpex API — Integração PIX (IN/OUT) + Webhooks (v1)
+
+Ambiente Produção: https://api.vulpex.com.br
+Versão: 1.0
+
+Visão geral
+
+PIX IN (Recebimento): cria QR Code Pix + “copia e cola” (EMV) para cobrar clientes.
+
+PIX OUT (Envio): faz transferência Pix para chave Pix.
+
+Webhooks: recebe eventos de pagamento em tempo real.
+
+Idempotência: evita duplicação de transferências (PIX OUT) com X-Idempotency-Key.
+
+1) Autenticação
+
+A Vulpex usa duas chaves e trabalha com Token Bearer (JWT) para endpoints protegidos.
+
+1.1 Credenciais
+
+API Key (pública): pk_live_* (ou pk_test_*)
+
+API Secret (secreta): sk_live_* (ou sk_test_*)
+
+Armazene em variáveis de ambiente:
+
+VULPEX_API_KEY=pk_live_xxx
+VULPEX_API_SECRET=sk_live_xxx
+VULPEX_BASE_URL=https://api.vulpex.com.br
+VULPEX_WEBHOOK_SECRET=seu_webhook_secret_se_houver
+
+1.2 Gerar token (JWT Bearer)
+Endpoint
+
+POST /api/auth
+URL completa:
+https://api.vulpex.com.br/api/auth
+
+Como autenticar (Basic Auth)
+
+Você deve enviar:
+Authorization: Basic BASE64(apiKey:apiSecret)
+
+Exemplo (Mac):
+
+echo -n "pk_test_abc123:sk_test_xyz789" | base64
+
+Exemplo cURL
+curl -X POST 'https://api.vulpex.com.br/api/auth' \
+  -H 'Authorization: Basic <BASE64(apiKey:apiSecret)>'
+
+Resposta (exemplo)
+{
+  "success": true,
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9....",
+  "tokenType": "Bearer",
+  "expiresIn": 1800000
+}
+
+
+Duração do token: 30 minutos (expiresIn em ms).
+
+1.3 Usar token nos endpoints protegidos
+
+Header padrão:
+
+Authorization: Bearer <seu_token>
+Content-Type: application/json
+Accept: application/json
+
+2) Respostas padronizadas
+
+A Vulpex retorna estrutura padrão:
+
+{
+  "success": true,
+  "message": "Operação realizada com sucesso",
+  "data": { }
+}
+
+3) PIX IN — Criar QR Code para cobrar (Recebimento)
+Endpoint
+
+POST /api/v1/pix/in/qrcode
+URL completa:
+https://api.vulpex.com.br/api/v1/pix/in/qrcode
+
+Headers obrigatórios
+Authorization: Bearer <seu_token>
+Content-Type: application/json
+
+Body
+Campos obrigatórios
+
+amountInCents (number) — valor em centavos (ex.: 10000 = R$ 100,00)
+
+customer (object)
+
+name (string)
+
+email (string)
+
+documentType (string) — "cpf" ou "cnpj"
+
+document (string) — só números
+
+Campos opcionais
+
+description (string) — máx. 140 chars
+
+postbackUrl (string) — webhook específico para essa transação
+
+customer.phone (string)
+
+customer.billingAddress (object)
+
+items (array) — itens do pedido
+
+Exemplo cURL (básico)
+curl --location 'https://api.vulpex.com.br/api/v1/pix/in/qrcode' \
+  --header 'Authorization: Bearer SEU_TOKEN_AQUI' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "amountInCents": 10000,
+    "description": "Assinatura - Plano Exemplo",
+    "customer": {
+      "name": "Cliente Exemplo Silva",
+      "email": "cliente@exemplo.com",
+      "documentType": "cpf",
+      "document": "11122233344"
+    }
+  }'
+
+Resposta de sucesso (exemplo)
+{
+  "success": true,
+  "message": "Transação criada com sucesso",
+  "data": {
+    "id": "trx_1a2b3c4d5e6f7g8h9i0j",
+    "pix": {
+      "emv": "00020126...6304ABCD",
+      "qrCode": "[BASE64_ENCODED_QRCODE_IMAGE]"
+    },
+    "status": "pending",
+    "fees": 0
+  }
+}
+
+Campos importantes do retorno
+
+data.id: ID da transação (use para consultar status)
+
+data.pix.emv: “copia e cola”
+
+data.pix.qrCode: imagem do QR (base64)
+
+data.status: pending / paid etc.
+
+4) PIX OUT — Enviar Pix para chave
+Endpoint
+
+POST /api/v1/pix/out/pixkey
+URL completa:
+https://api.vulpex.com.br/api/v1/pix/out/pixkey
+
+Headers obrigatórios
+Authorization: Bearer <seu_token>
+Content-Type: application/json
+X-Idempotency-Key: <id_unico>
+
+
+Crítico: use X-Idempotency-Key para evitar duplicação.
+
+Body
+Campos obrigatórios
+
+pixKey (string) — chave Pix destino (CPF/CNPJ/Email/Telefone/EVP)
+
+amount (number) — valor em centavos
+
+Campos opcionais
+
+currency (string) — padrão "BRL"
+
+description (string) — máx. 140 chars
+
+postbackUrl (string) — webhook específico para essa transferência
+
+Exemplo cURL
+curl -X POST 'https://api.vulpex.com.br/api/v1/pix/out/pixkey' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer <seu_token>' \
+  -H 'X-Idempotency-Key: transfer_unique_id' \
+  -d '{
+    "pixKey": "contato@empresa.com.br",
+    "amount": 150000,
+    "description": "Pagamento de fornecedor"
+  }'
+
+Resposta de sucesso (exemplo)
+{
+  "success": true,
+  "message": "Transferência criada com sucesso",
+  "data": {
+    "id": "transfer_abc123def456",
+    "status": "queued",
+    "amount": 20000,
+    "netAmount": 20000,
+    "fees": 0,
+    "pixKey": "fornecedor@exemplo.com"
+  }
+}
+
+Status típicos (transfer)
+
+queued
+
+processing
+
+completed
+
+canceled
+
+5) Webhooks (confirmação de pagamento)
+
+Você pode receber webhooks:
+
+globalmente (configurado na conta)
+
+ou por transação via postbackUrl (recomendado)
+
+Exemplo de evento (padrão)
+{
+  "id": "wh_64f8a2b1c3d4e5f6g7h8i9j0",
+  "type": "transaction",
+  "event": "transaction_paid",
+  "transaction": {
+    "id": "trx_1a2b3c4d5e6f7g8h9i0j",
+    "amount": 29990,
+    "status": "paid"
+  }
+}
+
+Validação de assinatura (recomendado)
+
+A assinatura vem no header vulpex-signature e deve ser validada via HMAC SHA256.
+
+Pseudofunção (Node)
+
+const crypto = require("crypto");
+
+function verifyWebhookSignature(payload, signature, secret) {
+  const computed = crypto
+    .createHmac("sha256", secret)
+    .update(JSON.stringify(payload))
+    .digest("hex");
+
+  return computed === signature;
+}
+
+
+Se você não tiver WEBHOOK_SECRET, confirme com o suporte Vulpex qual header/algoritmo de assinatura.
+
+6) Tratamento de erros (principais)
+HTTP	Erro	O que fazer
+400	dados inválidos	validar CPF/CNPJ, email, valor
+401	token inválido/expirado	renovar token (/api/auth)
+403	conta/permite	suporte
+429	rate limit	retry com backoff
+422	regra de negócio	limites/valores
+7) Implementação pronta para Replit (Python)
+7.1 Cliente Vulpex (token cache + requests)
+import os
+import time
+import base64
+import requests
+
+class VulpexClient:
+    def __init__(self):
+        self.base_url = os.getenv("VULPEX_BASE_URL", "https://api.vulpex.com.br").rstrip("/")
+        self.api_key = os.environ["VULPEX_API_KEY"]
+        self.api_secret = os.environ["VULPEX_API_SECRET"]
+
+        self._token = None
+        self._token_expiry_epoch = 0  # epoch seconds
+
+    def _basic_auth_header(self) -> str:
+        credentials = base64.b64encode(f"{self.api_key}:{self.api_secret}".encode()).decode()
+        return f"Basic {credentials}"
+
+    def get_token(self) -> str:
+        # reusa token se ainda estiver válido (com margem)
+        now = int(time.time())
+        if self._token and now < self._token_expiry_epoch:
+            return self._token
+
+        r = requests.post(
+            f"{self.base_url}/api/auth",
+            headers={"Authorization": self._basic_auth_header()},
+            timeout=30,
+        )
+        r.raise_for_status()
+        data = r.json()
+
+        if not data.get("success") and "token" not in data:
+            raise RuntimeError(f"Falha ao autenticar: {data}")
+
+        token = data.get("token")
+        expires_in_ms = int(data.get("expiresIn", 1800000))
+        # margem de 60s
+        self._token = token
+        self._token_expiry_epoch = now + max(60, (expires_in_ms // 1000) - 60)
+
+        return token
+
+    def _bearer_headers(self, extra: dict | None = None) -> dict:
+        headers = {
+            "Authorization": f"Bearer {self.get_token()}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        }
+        if extra:
+            headers.update(extra)
+        return headers
+
+    # PIX IN
+    def create_pix_in_qrcode(self, payload: dict) -> dict:
+        r = requests.post(
+            f"{self.base_url}/api/v1/pix/in/qrcode",
+            json=payload,
+            headers=self._bearer_headers(),
+            timeout=30,
+        )
+        r.raise_for_status()
+        return r.json()
+
+    # PIX OUT
+    def create_pix_out(self, payload: dict, idempotency_key: str) -> dict:
+        r = requests.post(
+            f"{self.base_url}/api/v1/pix/out/pixkey",
+            json=payload,
+            headers=self._bearer_headers({"X-Idempotency-Key": idempotency_key}),
+            timeout=30,
+        )
+        r.raise_for_status()
+        return r.json()
+
+7.2 Exemplo: gerar QRCode Pix (IN)
+client = VulpexClient()
+
+resp = client.create_pix_in_qrcode({
+    "amountInCents": 5000,
+    "description": "Pagamento de serviços",
+    "postbackUrl": "https://SEU_DOMINIO.com/webhooks/vulpex",
+    "customer": {
+        "name": "Cliente Exemplo",
+        "email": "cliente@exemplo.com",
+        "documentType": "cpf",
+        "document": "11122233344",
+        "phone": "11912345678"
+    }
+})
+
+print(resp)
+# resp["data"]["pix"]["emv"]
+# resp["data"]["pix"]["qrCode"]
+# resp["data"]["id"]
+
+7.3 Exemplo: enviar Pix (OUT) com idempotência
+import uuid
+
+client = VulpexClient()
+idem = f"transfer_{uuid.uuid4()}"
+
+resp = client.create_pix_out({
+    "pixKey": "contato@empresa.com.br",
+    "amount": 20000,
+    "currency": "BRL",
+    "description": "Pagamento fornecedor",
+    "postbackUrl": "https://SEU_DOMINIO.com/webhooks/vulpex-out"
+}, idempotency_key=idem)
+
+print(resp)
+
+8) Webhook pronto (Flask) + validação HMAC
+import os
+import hmac
+import hashlib
+from flask import Flask, request, abort
+
+app = Flask(__name__)
+
+WEBHOOK_SECRET = os.getenv("VULPEX_WEBHOOK_SECRET", "")
+
+def verify_signature(payload: dict, signature: str) -> bool:
+    if not WEBHOOK_SECRET:
+        # Se você não tiver secret ainda, não valide — mas é recomendado habilitar
+        return True
+
+    computed = hmac.new(
+        WEBHOOK_SECRET.encode(),
+        msg=str.encode(request.get_data(as_text=True)),
+        digestmod=hashlib.sha256
+    ).hexdigest()
+
+    # assinatura pode vir como hex
+    return hmac.compare_digest(computed, signature or "")
+
+@app.post("/webhooks/vulpex")
+def vulpex_webhook():
+    signature = request.headers.get("vulpex-signature", "")
+    payload = request.get_json(silent=True) or {}
+
+    if not verify_signature(payload, signature):
+        abort(401, "Invalid signature")
+
+    event = payload.get("event")
+    if event == "transaction_paid":
+        trx = payload.get("transaction", {})
+        trx_id = trx.get("id")
+        # TODO: marcar como pago no seu banco
+        # TODO: liberar produto
+        return {"ok": True, "processed": "paid", "transactionId": trx_id}, 200
+
+    return {"ok": True, "ignored": True}, 200
+
+
+Se a Vulpex assinar com outro header/nome/formato (ex.: X-Vulpex-Signature), me diga e eu ajusto.
+
+9) Fluxo recomendado (PIX IN)
+
+Seu sistema chama /api/auth e guarda o token (30 min)
+
+Cria QR Pix em /api/v1/pix/in/qrcode
+
+Exibe pix.qrCode (base64) e/ou pix.emv
+
+Aguarda:
+
+Webhook transaction_paid (melhor)
+
+ou polling (se tiver endpoint de consulta; não veio no trecho, então o ideal é webhook)

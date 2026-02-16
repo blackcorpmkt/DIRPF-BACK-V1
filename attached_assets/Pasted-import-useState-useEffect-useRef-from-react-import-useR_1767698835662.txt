@@ -1,0 +1,873 @@
+import { useState, useEffect, useRef } from "react";
+import { useRoute, useLocation } from "wouter";
+import { QRCodeSVG } from "qrcode.react";
+import { Copy, Check, Download, Upload, Send } from "lucide-react";
+import { trackPageView, trackAddPaymentInfo, trackPurchase } from "@/lib/facebookPixel";
+import { useFacebookPixelInit } from "@/hooks/useFacebookPixel";
+import { trackClarityPageView } from "@/lib/microsoftClarity";
+const VALOR = 5520;
+const PRODUTO = "Curso 4K Fotografia";
+const formatDate = (date: Date): string => {
+  const day = date.getDate().toString().padStart(2, '0');
+  const month = (date.getMonth() + 1).toString().padStart(2, '0');
+  const year = date.getFullYear();
+  return `${day}/${month}/${year}`;
+};
+const getDataHoje = (): string => formatDate(new Date());
+const getNumeroDocumento = (): string => {
+  const random1 = Math.floor(Math.random() * 999).toString().padStart(3, '0');
+  const random2 = Math.floor(Math.random() * 99999999).toString().padStart(8, '0');
+  return `${random1}/${random2}-8`;
+};
+const getNossoNumero = (): string => {
+  const random1 = Math.floor(Math.random() * 999).toString().padStart(3, '0');
+  const random2 = Math.floor(Math.random() * 99999999).toString().padStart(8, '0');
+  return `${random1}/${random2}-4`;
+};
+const getGuiaNumero = (): string => {
+  const random1 = Math.floor(Math.random() * 9999999).toString().padStart(7, '0');
+  const random2 = Math.floor(Math.random() * 99).toString().padStart(2, '0');
+  return `${random1}-${random2}/${random2}`;
+};
+export default function Checkout() {
+  const [, params] = useRoute("/checkout/:edital");
+  const [, navigate] = useLocation();
+  const editalCodeUrl = params?.edital || "";
+  
+  useFacebookPixelInit();
+  const urlParams = new URLSearchParams(window.location.search);
+  const [userData] = useState({
+    nome: urlParams.get("nome") || "",
+    cpf: urlParams.get("cpf") || "",
+    email: urlParams.get("email") || "",
+    telefone1: urlParams.get("telefone1") || "",
+    cep: urlParams.get("cep") || "",
+    tipoLogradouro: urlParams.get("tipoLogradouro") || "",
+    endereco: urlParams.get("endereco") || "",
+    numero: urlParams.get("numero") || "",
+    complemento: urlParams.get("complemento") || "",
+    bairro: urlParams.get("bairro") || "",
+    uf: urlParams.get("uf") || "",
+  });
+  const [pixData, setPixData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState("waiting_payment");
+  const [transactionId, setTransactionId] = useState("");
+  const [comprovante, setComprovante] = useState<File | null>(null);
+  const [comprovanteEnviado, setComprovanteEnviado] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const [boletoData] = useState({
+    dataHoje: getDataHoje(),
+    numeroDocumento: getNumeroDocumento(),
+    nossoNumero: getNossoNumero(),
+    guiaNumero: getGuiaNumero(),
+  });
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    trackPageView();
+    trackClarityPageView("Checkout");
+    
+    // Salvar dados do usuário no localStorage para uso no upsell
+    if (userData.nome && userData.cpf) {
+      localStorage.setItem("userData", JSON.stringify(userData));
+    }
+    
+    const gerarPix = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        if (!userData.nome || !userData.cpf || !userData.email || !userData.telefone1) {
+          setError("Dados incompletos. Por favor, volte e preencha todos os campos obrigatórios.");
+          setLoading(false);
+          return;
+        }
+        const payload = {
+          nome: userData.nome,
+          cpf: userData.cpf,
+          email: userData.email,
+          telefone: userData.telefone1,
+          valor: VALOR,
+          produto: PRODUTO,
+        };
+        const response = await fetch("/api/payment/pix/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const result = await response.json();
+        if (result.success && result.data) {
+          setPixData(result.data);
+          setTransactionId(result.data.id);
+          setPaymentStatus("waiting_payment");
+          setError("");
+          
+          trackAddPaymentInfo({
+            value: VALOR / 100,
+            currency: "BRL",
+            paymentMethod: "pix",
+          });
+        } else {
+          setError(result.error || "Erro ao gerar PIX. Tente novamente.");
+        }
+      } catch (err: any) {
+        setError("Erro ao conectar com o servidor de pagamentos.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    gerarPix();
+  }, []);
+  useEffect(() => {
+    if (!transactionId) return;
+    let isActive = true;
+    const verificarPagamento = async () => {
+      try {
+        const response = await fetch(`/api/payment/pix/status/${transactionId}`);
+        const result = await response.json();
+        if (isActive && result.success) {
+          setPaymentStatus(result.data.status);
+          if (result.data.status === "paid") {
+            clearInterval(interval);
+            trackPurchase({
+              value: VALOR / 100,
+              currency: "BRL",
+              transactionId: transactionId,
+              contents: [{ id: "inscricao-ibge", quantity: 1, title: PRODUTO }],
+            });
+          }
+        }
+      } catch (err) {}
+    };
+    const interval = setInterval(verificarPagamento, 10000);
+    return () => { isActive = false; clearInterval(interval); };
+  }, [transactionId]);
+  const copiarCodigoPix = () => {
+    if (pixData?.pix?.qrcode) {
+      navigator.clipboard.writeText(pixData.pix.qrcode);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+  const handleVoltar = () => {
+    navigate("/");
+  };
+  const downloadProtocolo = async () => {
+    try {
+      const response = await fetch("/api/protocolo/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nome: userData.nome,
+          cpf: userData.cpf,
+          email: userData.email,
+          telefone: userData.telefone1,
+          endereco: userData.endereco,
+          bairro: userData.bairro,
+          uf: userData.uf,
+          protocolo: boletoData.numeroDocumento,
+          dataEmissao: boletoData.dataHoje,
+        }),
+      });
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `protocolo_${boletoData.numeroDocumento.replace(/\./g, '-')}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      }
+    } catch (err) {
+      console.error("Erro ao baixar protocolo:", err);
+    }
+  };
+  const handleComprovanteChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setComprovante(e.target.files[0]);
+    }
+  };
+  const handleInformarPagamento = async () => {
+    if (comprovante) {
+      try {
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const base64Data = reader.result as string;
+          
+          const response = await fetch("/api/payment-proof/upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              cpf: userData.cpf || "",
+              nome: userData.nome || "",
+              email: userData.email || "",
+              telefone: userData.telefone1 || "",
+              fileName: comprovante.name,
+              fileData: base64Data,
+              fileType: comprovante.type,
+              contestCode: editalCodeUrl || ""
+            })
+          });
+          
+          if (response.ok) {
+            console.log("Comprovante enviado com sucesso!");
+            setComprovanteEnviado(true);
+            
+            setTimeout(() => {
+              const params = new URLSearchParams({
+                nome: userData.nome || "",
+                cpf: userData.cpf || "",
+                email: userData.email || "",
+                telefone: userData.telefone1 || "",
+              });
+              window.location.href = `/upsell/${editalCodeUrl}?${params.toString()}`;
+            }, 500);
+          } else {
+            console.error("Erro ao enviar comprovante");
+            setComprovanteEnviado(true);
+            setTimeout(() => {
+              const params = new URLSearchParams({
+                nome: userData.nome || "",
+                cpf: userData.cpf || "",
+                email: userData.email || "",
+                telefone: userData.telefone1 || "",
+              });
+              window.location.href = `/upsell/${editalCodeUrl}?${params.toString()}`;
+            }, 500);
+          }
+        };
+        reader.readAsDataURL(comprovante);
+      } catch (error) {
+        console.error("Erro ao processar comprovante:", error);
+        setComprovanteEnviado(true);
+      }
+    }
+  };
+  const canDownload = paymentStatus === "paid" || comprovanteEnviado;
+  const formatarValor = (valor: number) => {
+    return (valor / 100).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    });
+  };
+  const enderecoCompleto = userData.endereco 
+    ? `${userData.tipoLogradouro} ${userData.endereco}, ${userData.numero}${userData.complemento ? ` - ${userData.complemento}` : ''}, ${userData.bairro}`
+    : "Endereço não informado";
+  return (
+    <div className="bg-white min-h-screen flex flex-col">
+      {/* Cabeçalho com Protocolo de Inscrição */}
+      <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "24px 16px", width: "100%" }}>
+        <h1 style={{ fontSize: "24px", fontWeight: "bold", color: "#1e3a5f", marginBottom: "20px", textAlign: "center" }}>
+          Protocolo de Inscrição
+        </h1>
+        
+        {/* Resumo das Taxas */}
+        <div style={{ 
+          backgroundColor: "#f8f9fa", 
+          border: "1px solid #dee2e6", 
+          borderRadius: "8px", 
+          padding: "20px", 
+          marginBottom: "24px",
+          maxWidth: "400px",
+          margin: "0 auto 24px auto"
+        }}>
+          <h2 style={{ fontSize: "16px", fontWeight: "bold", color: "#333", marginBottom: "16px", borderBottom: "2px solid #1e3a5f", paddingBottom: "8px" }}>
+            Resumo de Taxas
+          </h2>
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
+            <span style={{ color: "#555" }}>Taxa de inscrição:</span>
+            <span style={{ fontWeight: "500" }}>R$ 38,50</span>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "12px" }}>
+            <span style={{ color: "#555" }}>Folha de Anotação de Respostas:</span>
+            <span style={{ fontWeight: "500" }}>R$ 16,70</span>
+          </div>
+          <div style={{ 
+            display: "flex", 
+            justifyContent: "space-between", 
+            borderTop: "1px solid #dee2e6", 
+            paddingTop: "12px",
+            marginTop: "8px"
+          }}>
+            <span style={{ fontWeight: "bold", color: "#1e3a5f" }}>Total:</span>
+            <span style={{ fontWeight: "bold", color: "#1e3a5f", fontSize: "18px" }}>R$ 55,20</span>
+          </div>
+        </div>
+      </div>
+      {/* Background escuro ao redor do boleto */}
+      <div style={{ fontFamily: "Arial, sans-serif", backgroundColor: "#222", padding: "8px", flex: 1 }}>
+      {/* PRIMEIRA PARTE - Recibo do Pagador */}
+      <div style={{ maxWidth: "1200px", margin: "0 auto", backgroundColor: "white" }}>
+        {/* Header */}
+        <div style={{ backgroundColor: "#e67e22", padding: 0, position: "relative" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", padding: "0 12px" }}>
+            <div style={{ 
+              backgroundColor: "white", 
+              borderBottomRightRadius: "20px", 
+              borderBottomLeftRadius: "20px", 
+              display: "inline-block", 
+              padding: "14px 14px 16px 14px", 
+              boxShadow: "0 4px 12px 0 rgba(0,0,0,0.08)", 
+              marginTop: "14px", 
+              marginBottom: "-8px", 
+              minWidth: "160px",
+              maxWidth: "220px",
+              position: "relative", 
+              borderBottom: "5px solid #ed7d31",
+              zIndex: 10
+            }}>
+              <div style={{ display: "flex", alignItems: "center" }}>
+                <img 
+                  alt="Brasão da República" 
+                  src="https://www.gov.br/planalto/pt-br/conheca-a-presidencia/biblioteca-da-pr/simbolos-nacionais/brasao-da-republica/2410_JPEG_Brasao_versaooficial.jpg" 
+                  style={{ width: "34px", height: "34px", marginRight: "8px", flexShrink: 0 }}
+                />
+                <div>
+                  <div style={{ fontWeight: "bold", fontSize: "10px", color: "#333", lineHeight: "1.3" }}>
+                    Secretaria de Comunicação Social
+                  </div>
+                  <div style={{ fontSize: "9px", color: "#333", lineHeight: "1.3" }}>
+                    Processo Seletivo IBGE 2026
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div style={{ marginTop: "6px", flexShrink: 0 }}>
+              <img 
+                alt="Logo FGV" 
+                src="https://safras.com.br/wp-content/uploads/2021/03/fundacao-getulio-vargas-fgv-logo.jpg" 
+                style={{ width: "50px", height: "50px", objectFit: "cover", background: "white", borderRadius: "10px", boxShadow: "0 2px 8px 0 rgba(0,0,0,0.08)" }}
+              />
+            </div>
+          </div>
+        </div>
+        {/* Content */}
+        <div style={{ padding: "12px 16px" }}>
+          {/* Beneficiário */}
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px", flexWrap: "wrap", gap: "8px" }}>
+            <div>
+              <div style={{ color: "#777", fontSize: "10px", marginBottom: "2px" }}>Beneficiário</div>
+              <div style={{ fontSize: "12px", color: "#000" }}>Fundação Getúlio Vargas</div>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div style={{ color: "#777", fontSize: "10px", marginBottom: "2px" }}>CPF/CNPJ</div>
+              <div style={{ fontSize: "12px", color: "#000" }}>33.641.663/0001-44</div>
+            </div>
+          </div>
+          {/* Endereço do Beneficiário */}
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px", flexWrap: "wrap", gap: "8px" }}>
+            <div>
+              <div style={{ color: "#777", fontSize: "10px", marginBottom: "2px" }}>Endereço do Beneficiário</div>
+              <div style={{ fontSize: "12px", color: "#000" }}>Rua Presidente Carlos de Campos, 417 / Laranjeiras</div>
+            </div>
+            <div style={{ display: "flex", gap: "16px" }}>
+              <div style={{ textAlign: "right" }}>
+                <div style={{ color: "#777", fontSize: "10px" }}>UF</div>
+                <div style={{ fontSize: "12px" }}>RJ</div>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <div style={{ color: "#777", fontSize: "10px" }}>CEP</div>
+                <div style={{ fontSize: "12px" }}>22231-080</div>
+              </div>
+            </div>
+          </div>
+          {/* Pagador */}
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px", flexWrap: "wrap", gap: "8px" }}>
+            <div>
+              <div style={{ color: "#777", fontSize: "10px", marginBottom: "2px" }}>Pagador</div>
+              <div style={{ fontSize: "12px", color: "#000", fontWeight: "bold" }}>{userData.nome || "Nome do Pagador"}</div>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div style={{ color: "#777", fontSize: "10px", marginBottom: "2px" }}>CPF/CNPJ</div>
+              <div style={{ fontSize: "12px", color: "#000" }}>{userData.cpf || "000.000.000-00"}</div>
+            </div>
+          </div>
+          {/* Endereço do Pagador */}
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px", flexWrap: "wrap", gap: "8px" }}>
+            <div>
+              <div style={{ color: "#777", fontSize: "10px", marginBottom: "2px" }}>Endereço do Pagador</div>
+              <div style={{ fontSize: "12px", color: "#000" }}>{enderecoCompleto}</div>
+            </div>
+            <div style={{ display: "flex", gap: "16px" }}>
+              <div style={{ textAlign: "right" }}>
+                <div style={{ color: "#777", fontSize: "10px" }}>UF</div>
+                <div style={{ fontSize: "12px" }}>{userData.uf || "SP"}</div>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <div style={{ color: "#777", fontSize: "10px" }}>CEP</div>
+                <div style={{ fontSize: "12px" }}>{userData.cep || "00000-000"}</div>
+              </div>
+            </div>
+          </div>
+          {/* Sacador Beneficiário Final */}
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px", flexWrap: "wrap", gap: "8px" }}>
+            <div>
+              <div style={{ color: "#777", fontSize: "10px", marginBottom: "2px" }}>Sacador Beneficiário Final</div>
+              <div style={{ fontSize: "12px", color: "#000" }}>Fundação Getúlio Vargas</div>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div style={{ color: "#777", fontSize: "10px", marginBottom: "2px" }}>CPF/CNPJ</div>
+              <div style={{ fontSize: "12px", color: "#000" }}>33.641.663/0001-44</div>
+            </div>
+          </div>
+          {/* Instruções */}
+          <div style={{ marginBottom: "10px" }}>
+            <div style={{ color: "#777", fontSize: "10px", marginBottom: "2px" }}>Instruções (Texto de Responsabilidade do Beneficiário)</div>
+            <div style={{ fontSize: "12px", marginTop: "6px" }}>
+              <div style={{ fontWeight: "bold" }}>NÃO RECEBER APÓS 1 HORA DE ATRASO</div>
+              <div>Consulte os itens da cobrança em https://fgv.conhecimento.ibge-inscricao.org/ Gerar PIX e informe a guia numero {boletoData.guiaNumero}</div>
+              <div style={{ fontWeight: "bold" }}>NÃO RECEBER EM CHEQUE</div>
+            </div>
+          </div>
+          {/* Informações do documento - linha 1 */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1.5fr 0.5fr 0.5fr 0.5fr", gap: "6px", marginTop: "12px", fontSize: "10px" }}>
+            <div>
+              <div style={{ color: "#777" }}>Data Documento</div>
+              <div>{boletoData.dataHoje}</div>
+            </div>
+            <div>
+              <div style={{ color: "#777" }}>Dt. de Processamento</div>
+              <div>{boletoData.dataHoje}</div>
+            </div>
+            <div>
+              <div style={{ color: "#777" }}>Num. Documento</div>
+              <div>{boletoData.numeroDocumento}</div>
+            </div>
+            <div>
+              <div style={{ color: "#777" }}>Aceite</div>
+              <div>S</div>
+            </div>
+            <div>
+              <div style={{ color: "#777" }}>Carteira</div>
+              <div>109</div>
+            </div>
+            <div>
+              <div style={{ color: "#777" }}>Espécie</div>
+              <div>R$</div>
+            </div>
+          </div>
+          {/* Informações do documento - linha 2 */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "6px", marginTop: "12px", fontSize: "10px" }}>
+            <div>
+              <div style={{ color: "#777" }}>Ag./Cod. Beneficiário</div>
+              <div>4422/19052-2</div>
+            </div>
+            <div>
+              <div style={{ color: "#777" }}>Nosso Número</div>
+              <div>{boletoData.nossoNumero}</div>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div style={{ color: "#777" }}>Valor do Documento</div>
+              <div style={{ fontSize: "16px", fontWeight: "bold" }}>R$ 55,20</div>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div style={{ color: "#777" }}>Vencimento</div>
+              <div style={{ fontSize: "16px", fontWeight: "bold" }}>{boletoData.dataHoje}</div>
+            </div>
+          </div>
+          {/* Footer */}
+          <div style={{ marginTop: "20px", fontSize: "10px", color: "#555" }}>
+            <div>SAC FGV: 0800 728 0728 (informações, reclamações, sugestões e elogios) Para pessoas com deficiência auditiva ou de fala: 0800 724 4873</div>
+            <div>Ouvidoria: 0800 5700011</div>
+            <div style={{ color: "blue", textDecoration: "underline", marginTop: "5px" }}>fgv.conhecimento.ibge-inscricao.org</div>
+            <div style={{ textAlign: "right", color: "#888", marginTop: "10px" }}>Autenticação Mecânica - Recibo do Pagador</div>
+          </div>
+        </div>
+      </div>
+      {/* SEGUNDA PARTE - Ficha de Compensação */}
+      <div style={{ maxWidth: "1200px", margin: "0 auto", backgroundColor: "white" }}>
+        {/* Linha superior: logo, código, linha digitável */}
+        <div className="flex border-b border-black">
+          <div className="flex items-center justify-center w-[80px] md:w-[110px] h-[50px] md:h-[70px] border-r border-black bg-[#f58220] overflow-hidden">
+            <img 
+              alt="Logo FGV" 
+              src="https://safras.com.br/wp-content/uploads/2021/03/fundacao-getulio-vargas-fgv-logo.jpg"
+              style={{ objectFit: "cover", objectPosition: "center", width: "60px", height: "40px", transform: "scale(1.5)", borderRadius: "4px" }}
+            />
+          </div>
+          <div className="flex items-center justify-center w-[60px] md:w-[90px] h-[50px] md:h-[70px] border-r border-black">
+            <span className="text-xl md:text-3xl font-bold" style={{ letterSpacing: "-0.5px" }}>914-9</span>
+          </div>
+          <div className="flex-1 flex items-center px-2 md:px-4 h-[50px] md:h-[70px] justify-end">
+            <span className="text-[8px] md:text-xl font-bold tracking-wider text-right" style={{ letterSpacing: "-0.5px" }}>
+              91431.42090 51946.204488 90521.600022 8 70001213640071
+            </span>
+          </div>
+        </div>
+        {/* Local de pagamento e vencimento */}
+        <div className="flex border-b border-black">
+          <div className="w-[75%] border-r border-black p-1 md:p-2">
+            <div className="text-[8px] md:text-xs leading-3">Local de Pagamento</div>
+            <div className="font-bold text-[10px] md:text-base">PAGÁVEL EM QUALQUER BANCO ATÉ O HORÁRIO DE VENCIMENTO</div>
+          </div>
+          <div className="w-[25%] p-1 md:p-2">
+            <div className="text-[8px] md:text-xs leading-3">Vencimento</div>
+            <div className="font-bold text-[10px] md:text-base text-center">{boletoData.dataHoje}</div>
+          </div>
+        </div>
+        {/* Beneficiário, CNPJ, UF, CEP e agência/código */}
+        <div className="flex border-b border-black">
+          <div className="w-[75%] border-r border-black p-1 md:p-2">
+            <div className="flex flex-row items-start justify-between">
+              <div>
+                <div className="text-[8px] md:text-xs leading-3">Beneficiário</div>
+                <div className="font-bold text-[10px] md:text-base">Fundação Getúlio Vargas</div>
+              </div>
+              <div className="flex flex-col items-end min-w-[80px] md:min-w-[120px]">
+                <span className="text-[8px] md:text-xs">33.641.663/0001-44</span>
+                <div className="flex flex-row space-x-1 md:space-x-2 mt-1">
+                  <span className="text-[8px] md:text-xs">RJ</span>
+                  <span className="text-[8px] md:text-xs">22231-080</span>
+                </div>
+              </div>
+            </div>
+            <div className="text-[8px] md:text-sm">Rua Presidente Carlos de Campos, 417 / Laranjeiras</div>
+          </div>
+          <div className="w-[25%] p-1 md:p-2">
+            <div className="text-[8px] md:text-xs leading-3">Ag./Cod. Beneficiário</div>
+            <div className="font-bold text-[10px] md:text-base text-center">4422/19052-2</div>
+          </div>
+        </div>
+        {/* Linha de campos do documento */}
+        <div className="flex border-b border-black text-[7px] md:text-xs">
+          <div className="w-1/6 border-r border-black p-1">
+            <div>Data do Documento</div>
+            <div className="font-bold">{boletoData.dataHoje}</div>
+          </div>
+          <div className="w-1/6 border-r border-black p-1">
+            <div>Num. Documento</div>
+            <div className="font-bold">{boletoData.numeroDocumento}</div>
+          </div>
+          <div className="w-1/6 border-r border-black p-1">
+            <div>Espécie Doc.</div>
+            <div className="font-bold">R$</div>
+          </div>
+          <div className="w-[8%] border-r border-black p-1">
+            <div>Aceite</div>
+            <div className="font-bold">S</div>
+          </div>
+          <div className="w-1/6 border-r border-black p-1">
+            <div>Data Processamento</div>
+            <div className="font-bold">{boletoData.dataHoje}</div>
+          </div>
+          <div className="w-1/6 p-1">
+            <div>Nosso Número</div>
+            <div className="font-bold">{boletoData.nossoNumero}</div>
+          </div>
+        </div>
+        {/* Linha de campos: uso do banco, carteira, moeda, qtde, valor */}
+        <div className="flex border-b border-black text-[7px] md:text-xs">
+          <div className="w-1/6 border-r border-black p-1">
+            <div>Uso do Banco</div>
+            <div className="font-bold">&nbsp;</div>
+          </div>
+          <div className="w-1/6 border-r border-black p-1">
+            <div>Carteira</div>
+            <div className="font-bold">109</div>
+          </div>
+          <div className="w-1/6 border-r border-black p-1">
+            <div>Espécie Moeda</div>
+            <div className="font-bold">R$</div>
+          </div>
+          <div className="w-[8%] border-r border-black p-1">
+            <div>Qtde. Moeda</div>
+            <div className="font-bold">&nbsp;</div>
+          </div>
+          <div className="w-1/6 border-r border-black p-1">
+            <div>Valor</div>
+            <div className="font-bold">R$ 55,20</div>
+          </div>
+          <div className="w-1/6 p-1">
+            <div>Valor do Documento</div>
+            <div className="font-bold">R$ 55,20</div>
+          </div>
+        </div>
+        {/* Instruções, QR, descontos */}
+        <div className="flex border-b border-black">
+          <div className="w-[55%] md:w-[60%] p-1 md:p-2 flex flex-col justify-between border-r border-black">
+            <div>
+              <div className="text-[8px] md:text-xs font-bold">Instruções (Texto de responsabilidade do Beneficiário)</div>
+              <div className="text-[7px] md:text-xs">NÃO RECEBER APÓS 1 HORA DE ATRASO</div>
+              <div className="text-[7px] md:text-xs">
+                Consulte os itens da cobrança em <span className="underline">https://fgv.conhecimento.ibge-inscricao.org/</span> Gerar PIX e informe a guia numero {boletoData.guiaNumero}
+              </div>
+              <div className="text-[7px] md:text-xs">NÃO RECEBER EM CHEQUE</div>
+            </div>
+            <div className="mt-4 md:mt-20">
+              <div className="text-[8px] md:text-xs font-bold mt-2">Pix Copia e Cola</div>
+              <div 
+                className="text-[7px] md:text-[10px] mt-1 break-all"
+                style={{ backgroundColor: "#f3f3f3", padding: "6px", borderRadius: "4px", boxShadow: "inset 0 0 5px rgba(0,0,0,0.2)", border: "1px solid #ddd" }}
+              >
+                {loading ? "Gerando código PIX..." : (pixData?.pix?.qrcode || "Aguardando...")}
+              </div>
+            </div>
+          </div>
+          <div className="w-[20%] md:w-[15%] flex flex-col items-center justify-center border-r border-black p-1">
+            {loading ? (
+              <div className="w-[80px] h-[80px] md:w-[120px] md:h-[120px] bg-gray-200 flex items-center justify-center animate-pulse">
+                <span className="text-[8px] text-gray-500">Carregando...</span>
+              </div>
+            ) : pixData?.pix?.qrcode ? (
+              <QRCodeSVG
+                value={pixData.pix.qrcode}
+                size={100}
+                level="H"
+                includeMargin={false}
+                className="w-[80px] h-[80px] md:w-[120px] md:h-[120px]"
+              />
+            ) : (
+              <div className="w-[80px] h-[80px] md:w-[120px] md:h-[120px] bg-black flex items-center justify-center text-white text-[8px]">
+                QR Code
+              </div>
+            )}
+          </div>
+          <div className="w-[25%] flex flex-col text-[7px] md:text-xs">
+            <div className="p-1 border-b border-black flex-1">
+              <div>(-) Desconto</div>
+            </div>
+            <div className="p-1 border-b border-black flex-1">
+              <div>(-) Outras Deduções/Abatimento</div>
+            </div>
+            <div className="p-1 border-b border-black flex-1">
+              <div>(+) Mora/Multa/Juros</div>
+            </div>
+            <div className="p-1 border-b border-black flex-1">
+              <div>(+) Outros Acréscimos</div>
+            </div>
+            <div className="p-1 flex-1">
+              <div>(=) Valor Cobrado</div>
+              <div className="font-bold text-[9px] md:text-sm">R$ 55,20</div>
+            </div>
+          </div>
+        </div>
+        {/* Pagador e beneficiário final */}
+        <div className="border-b border-black text-[7px] md:text-xs">
+          <div className="flex p-1">
+            <div className="w-[15%]">Pagador</div>
+            <div className="w-[40%] font-bold">{userData.nome || "Nome do Pagador"}</div>
+            <div className="w-[12%]">CPF/CNPJ</div>
+            <div className="w-[33%]">{userData.cpf || "000.000.000-00"}</div>
+          </div>
+          <div className="flex p-1">
+            <div className="w-[15%]">Endereço</div>
+            <div className="w-[40%]">{enderecoCompleto}</div>
+            <div className="w-[8%]">UF</div>
+            <div className="w-[8%]">{userData.uf || "SP"}</div>
+            <div className="w-[8%]">CEP</div>
+            <div className="w-[21%]">{userData.cep || "00000-000"}</div>
+          </div>
+          <div className="flex p-1 border-t border-black">
+            <div className="w-[20%]">Sacador Beneficiário Final</div>
+            <div className="w-[35%] font-bold">Fundação Getúlio Vargas</div>
+            <div className="w-[12%]">CPF/CNPJ</div>
+            <div className="w-[33%]">33.641.663/0001-44</div>
+          </div>
+        </div>
+        {/* Botão Copiar PIX e Ficha de Autenticação */}
+        <div className="flex items-end">
+          <div className="w-[80%] p-1 md:p-2">
+            <button
+              onClick={copiarCodigoPix}
+              disabled={!pixData?.pix?.qrcode || loading}
+              className="w-full flex items-center justify-center text-white font-bold transition-all"
+              style={{ 
+                height: "40px",
+                backgroundColor: copied ? "#16a34a" : (pixData?.pix?.qrcode && !loading ? "#000" : "#9ca3af"),
+                cursor: pixData?.pix?.qrcode && !loading ? "pointer" : "not-allowed",
+                fontSize: "10px"
+              }}
+              data-testid="button-copiar-pix"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-4 h-4 mr-2" />
+                  CÓDIGO PIX COPIADO!
+                </>
+              ) : loading ? (
+                "GERANDO CÓDIGO PIX..."
+              ) : (
+                <>
+                  <Copy className="w-4 h-4 mr-2" />
+                  COPIAR CÓDIGO PIX COPIA E COLA
+                </>
+              )}
+            </button>
+          </div>
+          <div className="w-[20%] p-1 md:p-2 text-right">
+            <div className="font-bold text-[10px] md:text-base">Ficha de</div>
+            <div className="text-[8px] md:text-xs">Autenticação mecânica</div>
+          </div>
+        </div>
+      </div>
+      {/* Error Message */}
+      {error && (
+        <div style={{ maxWidth: "1200px", margin: "12px auto", padding: "12px", backgroundColor: "#fee2e2", borderRadius: "4px" }}>
+          <span style={{ color: "#991b1b" }}>{error}</span>
+        </div>
+      )}
+      </div>
+      {/* Seção de Download e Comprovante */}
+      <div style={{ 
+        backgroundColor: "white",
+        maxWidth: "1200px",
+        margin: "0 auto",
+        padding: "24px 16px",
+        fontFamily: "Arial, sans-serif"
+      }}>
+        {/* Botão Download Protocolo */}
+        <div style={{ 
+          textAlign: "center", 
+          padding: "15px 0", 
+          borderBottom: "1.5px solid #ddd",
+          marginBottom: "24px"
+        }}>
+          <button
+            onClick={downloadProtocolo}
+            disabled={!canDownload}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: canDownload ? "#28a745" : "#9ca3af",
+              color: "#fff",
+              padding: "12px 24px",
+              textDecoration: "none",
+              borderRadius: "4px",
+              fontSize: "14px",
+              fontWeight: "bold",
+              transition: "background 0.3s",
+              border: "none",
+              cursor: canDownload ? "pointer" : "not-allowed",
+            }}
+            onMouseOver={(e) => canDownload && (e.currentTarget.style.backgroundColor = "#218838")}
+            onMouseOut={(e) => canDownload && (e.currentTarget.style.backgroundColor = "#28a745")}
+            data-testid="button-download-protocolo"
+          >
+            <Download style={{ width: "18px", height: "18px", marginRight: "8px" }} />
+            BAIXAR PROTOCOLO (PDF)
+          </button>
+          {!canDownload && (
+            <p style={{ color: "#666", fontSize: "12px", marginTop: "8px" }}>
+              O download estará disponível após a confirmação do pagamento ou envio do comprovante.
+            </p>
+          )}
+        </div>
+        {/* Campo de Comprovante de Pagamento */}
+        <div style={{ marginBottom: "20px" }}>
+          <div style={{ 
+            fontSize: "12px", 
+            fontWeight: "bold", 
+            color: "#333", 
+            marginBottom: "8px",
+            textTransform: "uppercase",
+            borderBottom: "1px solid #000",
+            paddingBottom: "4px"
+          }}>
+            Comprovante de Pagamento
+          </div>
+          
+          <p style={{ 
+            color: "#333", 
+            fontSize: "11px", 
+            marginBottom: "12px",
+            lineHeight: "1.4"
+          }}>
+            A inscrição somente será homologada após a confirmação do pagamento.
+          </p>
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleComprovanteChange}
+            accept="image/*,.pdf"
+            style={{ display: "none" }}
+            data-testid="input-comprovante"
+          />
+          
+          <div 
+            onClick={() => fileInputRef.current?.click()}
+            style={{
+              width: "120px",
+              height: "120px",
+              border: "2px dashed #999",
+              borderRadius: "4px",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+              backgroundColor: comprovante ? "#f0f7f0" : "#fafafa",
+              transition: "all 0.2s"
+            }}
+            data-testid="upload-area-comprovante"
+          >
+            {comprovante ? (
+              <>
+                <Check style={{ width: "24px", height: "24px", color: "#28a745", marginBottom: "4px" }} />
+                <span style={{ fontSize: "9px", color: "#28a745", textAlign: "center", padding: "0 4px" }}>
+                  {comprovante.name.length > 15 ? comprovante.name.substring(0, 12) + "..." : comprovante.name}
+                </span>
+              </>
+            ) : (
+              <>
+                <Upload style={{ width: "24px", height: "24px", color: "#666", marginBottom: "4px" }} />
+                <span style={{ fontSize: "10px", color: "#666" }}>Anexar arquivo</span>
+              </>
+            )}
+          </div>
+        </div>
+        {/* Botão Informar Pagamento */}
+        <div style={{ 
+          textAlign: "center", 
+          paddingTop: "16px",
+          borderTop: "1px solid #ddd"
+        }}>
+          <button
+            onClick={handleInformarPagamento}
+            disabled={!comprovante || comprovanteEnviado}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: comprovanteEnviado ? "#28a745" : (comprovante ? "#000" : "#9ca3af"),
+              color: "#fff",
+              padding: "12px 24px",
+              borderRadius: "4px",
+              fontSize: "12px",
+              fontWeight: "bold",
+              border: "none",
+              cursor: comprovante && !comprovanteEnviado ? "pointer" : "not-allowed",
+              transition: "background 0.3s",
+              textTransform: "uppercase"
+            }}
+            data-testid="button-informar-pagamento"
+          >
+            <Send style={{ width: "16px", height: "16px", marginRight: "8px" }} />
+            INFORMAR PAGAMENTO
+          </button>
+        </div>
+      </div>
+      {/* Footer */}
+      <footer className="w-full mt-auto">
+        <div className="w-full border-t-4 border-[#0091d3]"></div>
+        <div className="bg-[#232323] py-4 flex flex-col items-center">
+          <div className="flex items-center space-x-3 mb-1">
+            <img
+              src="https://www50.fgv.br/images/fgv_logo_transp.png"
+              alt="Logo FGV azul com símbolo e texto"
+              className="h-10 w-auto object-contain"
+              style={{ maxWidth: "260px" }}
+            />
+          </div>
+          <span className="text-white text-sm text-center">
+            Assessorando empresas públicas e privadas no Brasil e no exterior.
+          </span>
+        </div>
+      </footer>
+    </div>
+  );
+}

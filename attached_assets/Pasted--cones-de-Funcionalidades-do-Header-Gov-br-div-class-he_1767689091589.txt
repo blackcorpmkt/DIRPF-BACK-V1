@@ -1,0 +1,89 @@
+<!-- Ícones de Funcionalidades do Header Gov.br -->
+<div class="header-functions">
+    <!-- Botão Grid 9 quadradinhos -->
+    <button class="br-button circle small" type="button" aria-label="Funcionalidades do Sistema" title="Funcionalidades do Sistema">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="2" width="4" height="4" rx="0.5" fill="#1351B4"/>
+            <rect x="8" y="2" width="4" height="4" rx="0.5" fill="#1351B4"/>
+            <rect x="14" y="2" width="4" height="4" rx="0.5" fill="#1351B4"/>
+            <rect x="2" y="8" width="4" height="4" rx="0.5" fill="#1351B4"/>
+            <rect x="8" y="8" width="4" height="4" rx="0.5" fill="#1351B4"/>
+            <rect x="14" y="8" width="4" height="4" rx="0.5" fill="#1351B4"/>
+            <rect x="2" y="14" width="4" height="4" rx="0.5" fill="#1351B4"/>
+            <rect x="8" y="14" width="4" height="4" rx="0.5" fill="#1351B4"/>
+            <rect x="14" y="14" width="4" height="4" rx="0.5" fill="#1351B4"/>
+        </svg>
+    </button>
+    
+    <!-- Divisor Vertical -->
+    <span class="br-divider vertical"></span>
+    
+    <!-- Botão Contraste -->
+    <button class="br-button circle small" type="button" aria-label="Alto Contraste" title="Alto Contraste" onclick="toggleContrast()">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="10" cy="10" r="8" stroke="#1351B4" stroke-width="2" fill="none"/>
+            <path d="M10 2C14.4183 2 18 5.58172 18 10C18 14.4183 14.4183 18 10 18V2Z" fill="#1351B4"/>
+        </svg>
+    </button>
+</div>
+<style>
+/* Container das funcionalidades */
+.header-functions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+/* Botão circular */
+.br-button.circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+.br-button.circle.small {
+    width: 36px;
+    height: 36px;
+}
+.br-button.circle:hover {
+    background: rgba(19, 81, 180, 0.1);
+}
+.br-button.circle:focus {
+    outline: 2px solid #C2850C;
+    outline-offset: 2px;
+}
+/* Divisor Vertical */
+.br-divider.vertical {
+    width: 1px;
+    height: 24px;
+    background: #CCCCCC;
+    margin: 0 4px;
+}
+/* SVG dentro dos botões */
+.br-button.circle svg {
+    width: 20px;
+    height: 20px;
+}
+</style>
+<script>
+// Função para alternar contraste
+function toggleContrast() {
+    document.body.classList.toggle('high-contrast');
+}
+</script>
+<style>
+/* Modo Alto Contraste */
+body.high-contrast {
+    filter: invert(1) hue-rotate(180deg);
+}
+body.high-contrast img,
+body.high-contrast svg {
+    filter: invert(1) hue-rotate(180deg);
+}
+</style>

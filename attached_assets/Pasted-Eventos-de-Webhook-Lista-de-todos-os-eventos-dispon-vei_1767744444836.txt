@@ -1,0 +1,127 @@
+Eventos de Webhook
+Lista de todos os eventos disponíveis e exemplos de payload.
+
+transaction.created
+Transação
+Disparado quando uma nova transação é criada.
+
+Payload
+Copiar
+{
+  "event": "transaction.created",
+  "timestamp": "2025-12-08T10:30:00.000Z",
+  "transactionId": "TXN-1733654321-ABC123",
+  "externalReference": "ORDER-12345",
+  "status": "PENDING",
+  "amount": 9990,
+  "netAmount": 9691,
+  "fees": 299,
+  "paymentMethod": "PIX",
+  "acquirer": "payzu",
+  "customer": {
+    "name": "João da Silva",
+    "email": "joao@email.com"
+  }
+}
+transaction.paid
+Transação
+Disparado quando um pagamento é confirmado.
+
+Payload
+Copiar
+{
+  "event": "transaction.paid",
+  "timestamp": "2025-12-08T10:35:00.000Z",
+  "transactionId": "TXN-1733654321-ABC123",
+  "externalReference": "ORDER-12345",
+  "status": "PAID",
+  "amount": 9990,
+  "netAmount": 9691,
+  "fees": 299,
+  "paymentMethod": "PIX",
+  "acquirer": "payzu",
+  "acquirerTransactionId": "pix_abc123def456",
+  "paidAt": "2025-12-08T10:35:00.000Z",
+  "endToEndId": "E12345678202312081035XYZ123",
+  "customer": {
+    "name": "João da Silva",
+    "email": "joao@email.com"
+  }
+}
+transaction.failed
+Transação
+Disparado quando uma transação falha ou expira.
+
+Payload
+Copiar
+{
+  "event": "transaction.failed",
+  "timestamp": "2025-12-08T11:30:00.000Z",
+  "transactionId": "TXN-1733654321-ABC123",
+  "externalReference": "ORDER-12345",
+  "status": "CANCELLED",
+  "amount": 9990,
+  "paymentMethod": "PIX",
+  "reason": "PIX expirado"
+}
+withdrawal.created
+Saque
+Disparado quando um novo saque é solicitado.
+
+Payload
+Copiar
+{
+  "event": "withdrawal.created",
+  "timestamp": "2025-12-08T14:00:00.000Z",
+  "withdrawalId": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "PENDING",
+  "amount": 50000,
+  "fees": 150,
+  "netAmount": 49850,
+  "method": "PIX",
+  "pixKeyType": "EMAIL",
+  "pixKey": "empresa@email.com",
+  "createdAt": "2025-12-08T14:00:00.000Z"
+}
+withdrawal.completed
+Saque
+Disparado quando um saque é processado com sucesso.
+
+Payload
+Copiar
+{
+  "event": "withdrawal.completed",
+  "timestamp": "2025-12-08T14:05:00.000Z",
+  "withdrawalId": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "COMPLETED",
+  "amount": 50000,
+  "fees": 150,
+  "netAmount": 49850,
+  "method": "PIX",
+  "pixKeyType": "EMAIL",
+  "pixKey": "empresa@email.com",
+  "createdAt": "2025-12-08T14:00:00.000Z",
+  "processedAt": "2025-12-08T14:05:00.000Z"
+}
+withdrawal.failed
+Saque
+Disparado quando um saque falha.
+
+Payload
+Copiar
+{
+  "event": "withdrawal.failed",
+  "timestamp": "2025-12-08T14:05:00.000Z",
+  "withdrawalId": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "FAILED",
+  "amount": 50000,
+  "fees": 150,
+  "netAmount": 49850,
+  "method": "PIX",
+  "pixKeyType": "EMAIL",
+  "pixKey": "empresa@email.com",
+  "createdAt": "2025-12-08T14:00:00.000Z",
+  "processedAt": "2025-12-08T14:05:00.000Z"
+}
+Evento Especial: all
+Ao cadastrar um webhook com o evento all, você receberá todos os eventos listados acima.

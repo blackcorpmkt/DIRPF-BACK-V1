@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia de Pagamento - Receita Federal do Brasil</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .pulse-animation { animation: pulse 2s infinite; }
+        .pix-code { word-break: break-all; font-size: 9px; line-height: 1.3; }
+        @media (max-width: 768px) {
+            .pix-code {
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                max-width: 100%;
+            }
+        }
+    </style>
+    <script type="text/javascript">
+        (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window, document, "clarity", "script", "vidtjhd00g");
+    </script>
+</head>
+<body class="bg-white min-h-screen flex flex-col">
+    
+    <div style="font-family: Arial, sans-serif; background-color: #222; padding: 8px; flex: 1; margin-top: 0;">
+        <div style="max-width: 1200px; margin: 0 auto; background-color: white;">
+            
+            <div style="background-color: #1351B4; padding: 0; position: relative;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; padding: 0 12px;">
+                    <div style="background-color: white; border-bottom-right-radius: 20px; border-bottom-left-radius: 20px; display: inline-block; padding: 14px 14px 16px 14px; box-shadow: 0 4px 12px 0 rgba(0,0,0,0.08); margin-top: 14px; margin-bottom: -8px; min-width: 160px; max-width: 220px; position: relative; border-bottom: 5px solid #071D41; z-index: 10;">
+                        <div style="display: flex; align-items: center;">
+                            <img alt="Brasão da República" src="https://www.gov.br/planalto/pt-br/conheca-a-presidencia/biblioteca-da-pr/simbolos-nacionais/brasao-da-republica/brasaooficialcolorido.png" style="width: 34px; height: 34px; margin-right: 8px; flex-shrink: 0; object-fit: contain;">
+                            <div>
+                                <div style="font-weight: bold; font-size: 10px; color: #333; line-height: 1.3;">Receita Federal do Brasil</div>
+                                <div style="font-size: 9px; color: #333; line-height: 1.3;">Ministério da Fazenda</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 6px; flex-shrink: 0;">
+                        <img alt="Logo Receita" src="/static/logo-receita.png" style="width: 60px; height: 50px; object-fit: contain; background: white; border-radius: 10px; box-shadow: 0 2px 8px 0 rgba(0,0,0,0.08); padding: 4px;">
+                    </div>
+                </div>
+            </div>
+
+            <div style="padding: 12px 16px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                    <div>
+                        <div style="color: #777; font-size: 10px; margin-bottom: 2px;">Beneficiário</div>
+                        <div style="font-size: 12px; color: #000;">Secretaria da Receita Federal do Brasil</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="color: #777; font-size: 10px; margin-bottom: 2px;">CNPJ</div>
+                        <div style="font-size: 12px; color: #000;">00.394.460/0001-41</div>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                    <div>
+                        <div style="color: #777; font-size: 10px; margin-bottom: 2px;">Endereço do Beneficiário</div>
+                        <div style="font-size: 12px; color: #000;">Esplanada dos Ministérios, Bloco P / Brasília</div>
+                    </div>
+                    <div style="display: flex; gap: 16px;">
+                        <div style="text-align: right;">
+                            <div style="color: #777; font-size: 10px;">UF</div>
+                            <div style="font-size: 12px;">DF</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="color: #777; font-size: 10px;">CEP</div>
+                            <div style="font-size: 12px;">70048-900</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                    <div>
+                        <div style="color: #777; font-size: 10px; margin-bottom: 2px;">Pagador</div>
+                        <div style="font-size: 12px; color: #000; font-weight: bold;" id="nome-pagador">{{ nome }}</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="color: #777; font-size: 10px; margin-bottom: 2px;">CPF</div>
+                        <div style="font-size: 12px; color: #000;" id="cpf-pagador">{{ cpf }}</div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 10px;">
+                    <div style="color: #777; font-size: 10px; margin-bottom: 2px;">Instruções</div>
+                    <div style="font-size: 12px; margin-top: 6px;">
+                        <div style="font-weight: bold; color: #991B1B;">NÃO RECEBER APÓS VENCIMENTO</div>
+                        <div>Regularização de pendência tributária conforme IN RFB nº 2.219/2025</div>
+                        <div>Processo: 28.1748320184-9284.03 | Protocolo: <span id="guia-numero"></span></div>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1.5fr 0.5fr 0.5fr 0.5fr; gap: 6px; margin-top: 12px; font-size: 10px;">
+                    <div>
+                        <div style="color: #777;">Data Documento</div>
+                        <div id="data-documento"></div>
+                    </div>
+                    <div>
+                        <div style="color: #777;">Dt. Processamento</div>
+                        <div id="data-processamento"></div>
+                    </div>
+                    <div>
+                        <div style="color: #777;">Num. Documento</div>
+                        <div id="numero-documento"></div>
+                    </div>
+                    <div>
+                        <div style="color: #777;">Aceite</div>
+                        <div>S</div>
+                    </div>
+                    <div>
+                        <div style="color: #777;">Código</div>
+                        <div>0190</div>
+                    </div>
+                    <div>
+                        <div style="color: #777;">Espécie</div>
+                        <div>R$</div>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6px; margin-top: 12px; font-size: 10px;">
+                    <div>
+                        <div style="color: #777;">Período Apuração</div>
+                        <div>01/2025 a 12/2025</div>
+                    </div>
+                    <div>
+                        <div style="color: #777;">Nosso Número</div>
+                        <div id="nosso-numero"></div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="color: #777;">Valor do Documento</div>
+                        <div style="font-size: 16px; font-weight: bold;">R$ {{ valor }}</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="color: #777;">Vencimento</div>
+                        <div style="font-size: 16px; font-weight: bold; color: #991B1B;" id="data-vencimento"></div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px; font-size: 10px; color: #555;">
+                    <div>Central de Atendimento RFB: 146 (informações, reclamações e sugestões)</div>
+                    <div>e-CAC: cav.receita.fazenda.gov.br</div>
+                    <div style="text-align: right; color: #888; margin-top: 10px;">Autenticação Mecânica - Recibo do Pagador</div>
+                </div>
+            </div>
+        </div>
+
+        <div style="max-width: 1200px; margin: 8px auto 0 auto; background-color: white; border-top: 2px dashed #999;">
+            <div class="flex border-b border-black">
+                <div class="flex items-center justify-center w-[80px] md:w-[110px] h-[50px] md:h-[70px] border-r border-black overflow-hidden" style="background-color: #1351B4;">
+                    <img alt="Logo Receita" src="/static/logo-receita.png" style="object-fit: contain; width: 50px; height: 35px; filter: brightness(0) invert(1);">
+                </div>
+                <div class="flex items-center justify-center w-[60px] md:w-[90px] h-[50px] md:h-[70px] border-r border-black">
+                    <span class="text-xl md:text-3xl font-bold" style="letter-spacing: -0.5px;">001-9</span>
+                </div>
+                <div class="flex-1 flex items-center px-2 md:px-4 h-[50px] md:h-[70px] justify-end">
+                    <span class="text-[7px] md:text-lg font-bold tracking-wider text-right" id="linha-digitavel"></span>
+                </div>
+            </div>
+
+            <div class="flex border-b border-black">
+                <div class="w-[75%] border-r border-black p-1 md:p-2">
+                    <div class="text-[8px] md:text-xs leading-3">Local de Pagamento</div>
+                    <div class="font-bold text-[10px] md:text-base">PAGÁVEL VIA PIX ATÉ O VENCIMENTO</div>
+                </div>
+                <div class="w-[25%] p-1 md:p-2">
+                    <div class="text-[8px] md:text-xs leading-3">Vencimento</div>
+                    <div class="font-bold text-[10px] md:text-base text-center" id="data-vencimento-2"></div>
+                </div>
+            </div>
+
+            <div style="padding: 16px;">
+                <div style="text-align: center; margin-bottom: 16px;">
+                    <h3 style="font-size: 16px; font-weight: bold; color: #1351B4; margin-bottom: 8px;">PAGAMENTO VIA PIX</h3>
+                    <p style="font-size: 12px; color: #666;">Escaneie o QR Code ou copie o código PIX</p>
+                </div>
+
+                <div style="display: flex; justify-content: center; margin-bottom: 16px;">
+                    <div id="qrcode-container" style="background: white; padding: 12px; border: 1px solid #ddd;">
+                        <div style="width: 160px; height: 160px; display: flex; align-items: center; justify-content: center;">
+                            <div class="animate-spin rounded-full h-8 w-8 border-4 border-gray-300" style="border-top-color: #1351B4;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="background: #f5f5f5; padding: 12px; margin-bottom: 16px;">
+                    <div style="font-size: 10px; color: #777; margin-bottom: 4px; text-align: center;">Código PIX Copia e Cola</div>
+                    <div style="background: white; border: 1px solid #ddd; padding: 8px; margin-bottom: 8px;">
+                        <p id="pix-code" class="pix-code" style="color: #333; text-align: center;">Gerando código PIX...</p>
+                    </div>
+                    <button id="copy-btn" onclick="copyPixCode()" style="width: 100%; padding: 12px; background-color: #1351B4; color: white; font-weight: bold; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                        <i class="fas fa-copy"></i>
+                        <span>Copiar Código PIX</span>
+                    </button>
+                </div>
+
+                <div style="display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: #666; margin-bottom: 16px;">
+                    <div style="width: 8px; height: 8px; background: #22c55e; border-radius: 50%;" class="pulse-animation"></div>
+                    <span>Aguardando confirmação do pagamento...</span>
+                </div>
+
+                <div style="border-top: 1px solid #ddd; padding-top: 12px; text-align: center;">
+                    <p style="font-size: 10px; color: #777; margin-bottom: 4px;">Beneficiário</p>
+                    <p style="font-size: 12px; font-weight: bold; color: #333;">SECRETARIA DA RECEITA FEDERAL DO BRASIL</p>
+                    <p style="font-size: 10px; color: #666;">CNPJ: 00.394.460/0001-41</p>
+                </div>
+            </div>
+        </div>
+
+        <div style="max-width: 1200px; margin: 8px auto 0 auto; background-color: #fff3cd; padding: 12px; text-align: center;">
+            <p style="font-size: 12px; color: #856404;">
+                <i class="fas fa-exclamation-triangle" style="margin-right: 8px;"></i>
+                <strong>ATENÇÃO:</strong> Este documento é válido apenas para pagamento na data de hoje (<span id="data-hoje"></span>).
+            </p>
+        </div>
+
+        <div style="max-width: 1200px; margin: 8px auto 0 auto; background-color: white; padding: 12px; text-align: center; font-size: 10px; color: #666;">
+            <p>Processo: 28.1748320184-9284.03 | Protocolo: DIRPF-101105-2026</p>
+        </div>
+    </div>
+
+    <footer style="background-color: #071D41; padding: 24px 16px; margin-top: auto;">
+        <div style="max-width: 1200px; margin: 0 auto; text-align: center;">
+            <img src="/static/logo-receita.png" alt="Receita Federal" style="height: 40px; margin: 0 auto 12px auto; filter: brightness(0) invert(1);">
+            <p style="color: #9ca3af; font-size: 12px;">Secretaria Especial da Receita Federal do Brasil</p>
+            <p style="color: #6b7280; font-size: 10px; margin-top: 4px;">Portal gov.br - Todos os direitos reservados</p>
+        </div>
+    </footer>
+
+    <script>
+        const nome = "{{ nome }}";
+        const cpf = "{{ cpf }}";
+        const valor = "{{ valor }}";
+        
+        const urlParams = new URLSearchParams(window.location.search);
+        let transactionId = urlParams.get('tx_id') || null;
+        let pixCode = decodeURIComponent(urlParams.get('pix_code') || '');
+        let statusCheckInterval = null;
+
+        function formatCPF(cpf) {
+            const cpfClean = String(cpf).replace(/\D/g, '');
+            if (cpfClean.length === 11) {
+                return cpfClean.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+            }
+            return cpf;
+        }
+
+        function getDataHoje() {
+            const hoje = new Date();
+            const dia = String(hoje.getDate()).padStart(2, '0');
+            const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+            const ano = hoje.getFullYear();
+            return `${dia}/${mes}/${ano}`;
+        }
+
+        function getNumeroDocumento() {
+            const r1 = Math.floor(Math.random() * 999).toString().padStart(3, '0');
+            const r2 = Math.floor(Math.random() * 99999999).toString().padStart(8, '0');
+            return `${r1}/${r2}-8`;
+        }
+
+        function getNossoNumero() {
+            const r1 = Math.floor(Math.random() * 999).toString().padStart(3, '0');
+            const r2 = Math.floor(Math.random() * 99999999).toString().padStart(8, '0');
+            return `${r1}/${r2}-4`;
+        }
+
+        function getGuiaNumero() {
+            const r1 = Math.floor(Math.random() * 9999999).toString().padStart(7, '0');
+            const r2 = Math.floor(Math.random() * 99).toString().padStart(2, '0');
+            return `${r1}-${r2}/${r2}`;
+        }
+
+        function getLinhaDigitavel() {
+            const p1 = Math.floor(Math.random() * 99999).toString().padStart(5, '0');
+            const p2 = Math.floor(Math.random() * 99999).toString().padStart(5, '0');
+            const p3 = Math.floor(Math.random() * 99999).toString().padStart(5, '0');
+            const p4 = Math.floor(Math.random() * 999999).toString().padStart(6, '0');
+            const p5 = Math.floor(Math.random() * 99999).toString().padStart(5, '0');
+            const p6 = Math.floor(Math.random() * 999999).toString().padStart(6, '0');
+            return `00190.${p1} ${p2}.${p3} ${p4}.${p5} 1 ${p6}14794`;
+        }
+
+        function copyPixCode() {
+            const pixCode = document.getElementById('pix-code').textContent;
+            navigator.clipboard.writeText(pixCode).then(() => {
+                const btn = document.getElementById('copy-btn');
+                btn.innerHTML = '<i class="fas fa-check"></i> <span>Copiado!</span>';
+                btn.style.backgroundColor = '#059669';
+                setTimeout(() => {
+                    btn.innerHTML = '<i class="fas fa-copy"></i> <span>Copiar Código PIX</span>';
+                    btn.style.backgroundColor = '#1351B4';
+                }, 2000);
+            });
+        }
+
+        function exibirPix(codigo) {
+            document.getElementById('pix-code').textContent = codigo;
+            
+            const qrContainer = document.getElementById('qrcode-container');
+            qrContainer.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(codigo)}" alt="QR Code PIX" style="width: 160px; height: 160px;">`;
+            
+            iniciarVerificacaoStatus();
+        }
+
+        function iniciarVerificacaoStatus() {
+            if (!transactionId) return;
+            
+            statusCheckInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/api/pix/status/${transactionId}`);
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        const status = result.status;
+                        
+                        if (status === 'PAID' || status === 'paid' || status === 'completed' || status === 'approved') {
+                            clearInterval(statusCheckInterval);
+                            mostrarPagamentoConfirmado();
+                        }
+                    }
+                } catch (error) {
+                    console.error('Erro ao verificar status:', error);
+                }
+            }, 10000);
+        }
+
+        function mostrarPagamentoConfirmado() {
+            const statusDiv = document.querySelector('.pulse-animation').parentElement;
+            statusDiv.innerHTML = `
+                <div style="width: 12px; height: 12px; background: #22c55e; border-radius: 50%;"></div>
+                <span style="color: #22c55e; font-weight: bold;">Pagamento confirmado!</span>
+            `;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const dataHoje = getDataHoje();
+            
+            document.getElementById('cpf-pagador').textContent = formatCPF(cpf);
+            document.getElementById('data-documento').textContent = dataHoje;
+            document.getElementById('data-processamento').textContent = dataHoje;
+            document.getElementById('numero-documento').textContent = getNumeroDocumento();
+            document.getElementById('nosso-numero').textContent = getNossoNumero();
+            document.getElementById('guia-numero').textContent = getGuiaNumero();
+            document.getElementById('data-vencimento').textContent = dataHoje;
+            document.getElementById('data-vencimento-2').textContent = dataHoje;
+            document.getElementById('data-hoje').textContent = dataHoje;
+            document.getElementById('linha-digitavel').textContent = getLinhaDigitavel();
+
+            if (pixCode) {
+                exibirPix(pixCode);
+            } else {
+                document.getElementById('pix-code').textContent = 'Erro: PIX não gerado. Volte e tente novamente.';
+            }
+        });
+    </script>
+</body>
+</html>

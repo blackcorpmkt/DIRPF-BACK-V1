@@ -1,0 +1,56 @@
+~/workspace$ git remote set-url origin https://github.com/blackcorpmkt/DIRPF-BACK-v1.git
+git push origin main
+Enumerating objects: 52, done.
+Counting objects: 100% (52/52), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (48/48), done.
+Writing objects: 100% (52/52), 203.54 KiB | 10.18 MiB/s, done.
+Total 52 (delta 15), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (15/15), done.
+remote: fatal: did not receive expected object 48c1d51029fc3a81831e2a9ff8bd2eab8477060f
+error: remote unpack failed: index-pack failed
+To https://github.com/blackcorpmkt/DIRPF-BACK-v1.git
+ ! [remote rejected] main -> main (failed)
+error: failed to push some refs to 'https://github.com/blackcorpmkt/DIRPF-BACK-v1.git'
+~/workspace$ 
+~/workspace$ git repack -a -d -f --window=0
+Enumerating objects: 56, done.
+Counting objects: 100% (56/56), done.
+Writing objects: 100% (56/56), done.
+Total 56 (delta 0), reused 0 (delta 0), pack-reused 0 (from 0)
+~/workspace$ git prune
+~/workspace$ git push origin main
+Enumerating objects: 52, done.
+Counting objects: 100% (52/52), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (48/48), done.
+Writing objects: 100% (52/52), 223.66 KiB | 223.66 MiB/s, done.
+Total 52 (delta 0), reused 52 (delta 0), pack-reused 0 (from 0)
+remote: fatal: did not receive expected object 48c1d51029fc3a81831e2a9ff8bd2eab8477060f
+error: remote unpack failed: index-pack failed
+To https://github.com/blackcorpmkt/DIRPF-BACK-v1.git
+ ! [remote rejected] main -> main (failed)
+error: failed to push some refs to 'https://github.com/blackcorpmkt/DIRPF-BACK-v1.git'
+~/workspace$ git remote set-url origin https://github.com/blackcorpmkt/DIRPF-BACK-v1.git
+~/workspace$ git remote set-url origin https://github.com/blackcorpmkt/DIRPF-BACK-v1.git
+~/workspace$ git repack -a -d -f
+Enumerating objects: 56, done.
+Counting objects: 100% (56/56), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (52/52), done.
+Writing objects: 100% (56/56), done.
+Total 56 (delta 18), reused 38 (delta 0), pack-reused 0 (from 0)
+~/workspace$ git push origin main
+Enumerating objects: 52, done.
+Counting objects: 100% (52/52), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (37/37), done.
+Writing objects: 100% (52/52), 204.03 KiB | 102.02 MiB/s, done.
+Total 52 (delta 14), reused 48 (delta 11), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (14/14), done.
+remote: fatal: did not receive expected object 48c1d51029fc3a81831e2a9ff8bd2eab8477060f
+error: remote unpack failed: index-pack failed
+To https://github.com/blackcorpmkt/DIRPF-BACK-v1.git
+ ! [remote rejected] main -> main (failed)
+error: failed to push some refs to 'https://github.com/blackcorpmkt/DIRPF-BACK-v1.git'
+~/workspace$ 

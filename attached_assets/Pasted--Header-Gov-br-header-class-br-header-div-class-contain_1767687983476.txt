@@ -1,0 +1,137 @@
+<!-- Header Gov.br -->
+<header class="br-header">
+    <div class="container-lg">
+        <div class="header-top">
+            <div class="header-logo">
+                <!-- Logo Gov.br -->
+                <a href="/">
+                    <svg width="120" height="48" viewBox="0 0 120 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Governo Federal Logo -->
+                        <rect x="0" y="12" width="8" height="24" fill="#1351B4"/>
+                        <rect x="10" y="12" width="8" height="24" fill="#FFCD07"/>
+                        <rect x="20" y="12" width="8" height="24" fill="#168821"/>
+                        <text x="35" y="32" font-family="Rawline, sans-serif" font-size="18" font-weight="700" fill="#1351B4">gov.br</text>
+                    </svg>
+                </a>
+                <span class="br-divider vertical mx-3"></span>
+                <div class="header-sign">
+                    <span class="sign-text">Secretaria de Comunicação Social</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <a href="/login" class="br-button primary">
+                    <i class="fas fa-user"></i>
+                    <span>Entrar</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</header>
+<style>
+/* Gov.br Header Styles */
+.br-header {
+    background: #FFFFFF;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+.br-header .container-lg {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+.br-header .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 0;
+}
+.br-header .header-logo {
+    display: flex;
+    align-items: center;
+    gap: 0;
+}
+.br-header .header-logo a {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+}
+.br-divider.vertical {
+    width: 1px;
+    height: 32px;
+    background: #CCCCCC;
+    margin: 0 16px;
+}
+.br-header .header-sign {
+    display: flex;
+    flex-direction: column;
+}
+.br-header .sign-text {
+    font-family: 'Rawline', 'Raleway', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: #1351B4;
+    line-height: 1.3;
+}
+.br-header .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.br-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 100em;
+    font-family: 'Rawline', 'Raleway', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.br-button.primary {
+    background: #1351B4;
+    color: #FFFFFF;
+}
+.br-button.primary:hover {
+    background: #0C326F;
+}
+.br-button i {
+    font-size: 14px;
+}
+/* Responsivo */
+@media (max-width: 768px) {
+    .br-header .header-top {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    
+    .br-header .sign-text {
+        font-size: 14px;
+    }
+    
+    .br-divider.vertical {
+        height: 24px;
+        margin: 0 12px;
+    }
+}
+@media (max-width: 480px) {
+    .br-header .header-logo {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    
+    .br-divider.vertical {
+        display: none;
+    }
+}
+</style>
+<!-- Fontes Gov.br (adicionar no <head>) -->
+<link rel="stylesheet" href="https://cdngovbr-ds.estaleiro.serpro.gov.br/design-system/fonts/rawline/css/rawline.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Raleway:300,400,500,600,700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">

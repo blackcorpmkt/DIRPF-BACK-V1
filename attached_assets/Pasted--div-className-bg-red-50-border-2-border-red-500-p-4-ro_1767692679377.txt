@@ -1,0 +1,68 @@
+<div className="bg-red-50 border-2 border-red-500 p-4 rounded-lg">
+  <h4 className="text-gray-800 font-semibold mb-3 text-center">
+    Score SPC
+  </h4>
+  <div className="text-center">
+    <div className="bg-red-600 text-white px-4 py-2 rounded-md inline-block mb-2">
+      <p className="text-xl font-bold tracking-wide">
+        BLOQUEADO
+      </p>
+    </div>
+    <p className="text-sm text-red-700 font-medium">
+      Score bloqueado por pendências judiciais
+    </p>
+  </div>
+</div>
+2. INTIMAÇÃO JUDICIAL - Jusbrasil (completa):
+
+<div className="mt-8">
+  <div className="bg-gray-900 text-white py-4 px-6 rounded-t-lg text-center">
+    <h2 className="text-xl font-bold tracking-wide">
+      INTIMAÇÃO JUDICIAL - <span className="text-blue-400">Jusbrasil</span>
+    </h2>
+  </div>
+  
+  <div className="border-2 border-t-0 border-gray-300 p-6 rounded-b-lg bg-white">
+    <div className="text-sm text-gray-800 leading-relaxed mb-6">
+      <p className="mb-4 text-justify">
+        <strong className="text-black">Rizia Regia Da Silva Rodrigues Magalhaes</strong>, portador(a) do CPF <strong className="text-black">011.011.011-05</strong>, em conformidade com o artigo 142 do CTN, informamos que após cruzamento de dados o processo número: <strong className="text-black">28.1748320184-9284.03</strong>, foi identificada uma pendência em sua situação processual.
+      </p>
+      
+      <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4 my-6">
+        <p className="font-bold text-black text-base">
+          PRAZO FINAL: <span className="text-red-600">06/01/2026</span> é o último dia para regularização.
+        </p>
+        <p className="text-gray-700 mt-1">
+          O não cumprimento desta intimação resultará nas seguintes punições conforme Instrução Normativa <strong className="text-red-600">RFB nº 1.888/2019</strong>:
+        </p>
+      </div>
+      
+      <ul className="space-y-3 mb-6">
+        <li className="flex items-start">
+          <span className="text-red-500 mr-3 mt-0.5">●</span>
+          <span className="text-gray-800">Bloqueio de contas bancárias e cartões</span>
+        </li>
+        <li className="flex items-start">
+          <span className="text-red-500 mr-3 mt-0.5">●</span>
+          <span className="text-gray-800">Impossibilidade de movimentar PIX, TED e DOC</span>
+        </li>
+        <li className="flex items-start">
+          <span className="text-red-500 mr-3 mt-0.5">●</span>
+          <span className="text-gray-800">Restrições no Banco Central e SERASA</span>
+        </li>
+        <li className="flex items-start">
+          <span className="text-red-500 mr-3 mt-0.5">●</span>
+          <span className="text-gray-800">Suspensão do acesso a benefícios federais (Auxílio, Bolsa Família, etc.)</span>
+        </li>
+        <li className="flex items-start">
+          <span className="text-red-500 mr-3 mt-0.5">●</span>
+          <span className="text-gray-800">Impedimento para financiamentos, empréstimos e compras no crédito</span>
+        </li>
+        <li className="flex items-start">
+          <span className="text-red-500 mr-3 mt-0.5">●</span>
+          <span className="text-gray-800 font-semibold">Aplicação de multa automática de até 150%</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
