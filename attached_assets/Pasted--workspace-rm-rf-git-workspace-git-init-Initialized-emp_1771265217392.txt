@@ -1,0 +1,57 @@
+~/workspace$ rm -rf .git
+~/workspace$ git init
+Initialized empty Git repository in /home/runner/workspace/.git/
+~/workspace$ git add .
+~/workspace$ git commit -m "Initial commit"
+[main (root-commit) ac8889c] Initial commit
+ 34 files changed, 4786 insertions(+)
+ create mode 100644 .gitignore
+ create mode 100644 .python-version
+ create mode 100644 .replit
+ create mode 100644 Procfile
+ create mode 100644 app.py
+ create mode 100644 attached_assets/Pasted--Header-Gov-br-header-class-br-header-div-class-contain_1767687983476.txt
+ create mode 100644 attached_assets/Pasted--Tela-de-Carregamento-div-id-loading-screen-class-fixed_1767686326391.txt
+ create mode 100644 attached_assets/Pasted--Vulpex-API-Integra-o-PIX-IN-OUT-Webhooks-v1-Ambiente-P_1768170467875.txt
+ create mode 100644 attached_assets/Pasted--cones-de-Funcionalidades-do-Header-Gov-br-div-class-he_1767689091589.txt
+ create mode 100644 attached_assets/Pasted--div-className-bg-red-50-border-2-border-red-500-p-4-ro_1767692679377.txt
+ create mode 100644 attached_assets/Pasted--html-head-meta-charset-utf-8-title-Voc-Tem-Acesso-Libe_1767684674532.txt
+ create mode 100644 attached_assets/Pasted--workspace-git-remote-set-url-origin-https-github-com-b_1771265121765.txt
+ create mode 100644 attached_assets/Pasted-Criar-Venda-Cria-uma-nova-transa-o-de-pagamento-via-PIX_1767744366017.txt
+ create mode 100644 attached_assets/Pasted-Criar-Venda-Cria-uma-nova-transa-o-de-pagamento-via-PIX_1767744367580.txt
+ create mode 100644 attached_assets/Pasted-Criar-Venda-Cria-uma-nova-transa-o-de-pagamento-via-PIX_1767744374971.txt
+ create mode 100644 attached_assets/Pasted-Eventos-de-Webhook-Lista-de-todos-os-eventos-dispon-vei_1767744444836.txt
+ create mode 100644 attached_assets/Pasted-HTML-do-Popup-de-Carregamento-Popup-de-Carregamento-div_1767685328119.txt
+ create mode 100644 attached_assets/Pasted-data-image-png-base64-iVBORw0KGgoAAAANSUhEUgAAAM8AAAAwC_1767688298384.txt
+ create mode 100644 attached_assets/Pasted-data-image-png-base64-iVBORw0KGgoAAAANSUhEUgAAAM8AAAAwC_1767697573604.txt
+ create mode 100644 attached_assets/Pasted-import-useState-useEffect-useRef-from-react-import-useR_1767698558547.txt
+ create mode 100644 attached_assets/Pasted-import-useState-useEffect-useRef-from-react-import-useR_1767698835662.txt
+ create mode 100644 blackcat_gateway.py
+ create mode 100644 main.py
+ create mode 100644 replit.md
+ create mode 100644 requirements.txt
+ create mode 100644 static/logo-receita-gov.png
+ create mode 100644 static/logo-receita-hd.png
+ create mode 100644 static/logo-receita-hq.png
+ create mode 100644 static/logo-receita-new.png
+ create mode 100644 static/logo-receita.png
+ create mode 100644 templates/checkout.html
+ create mode 100644 templates/index.html
+ create mode 100644 templates/sem_cpf.html
+ create mode 100644 vulpex_gateway.py
+~/workspace$ git branch -M main
+~/workspace$ git remote add origin https://github.com/blackcorpmkt/DIRPF-BACK-v1.git
+~/workspace$ git push -u origin main --force
+Enumerating objects: 37, done.
+Counting objects: 100% (37/37), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (34/34), done.
+Writing objects: 100% (37/37), 201.81 KiB | 20.18 MiB/s, done.
+Total 37 (delta 2), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (2/2), done.
+remote: This repository moved. Please use the new location:
+remote:   https://github.com/blackcorpmkt/DIRPF-BACK-V1.git
+To https://github.com/blackcorpmkt/DIRPF-BACK-v1.git
+ * [new branch]      main -> main
+branch 'main' set up to track 'origin/main'.
+~/workspace$ 
